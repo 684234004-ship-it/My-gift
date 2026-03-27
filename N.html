@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ฟิล์มง้อแหวนฮับ 🥺</title>
+    <style>
+        /* =========================================
+           CSS Reset & Global Styles
+        ========================================= */
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            display: flex; justify-content: center; align-items: center;
+            background: linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%); 
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+            overflow: hidden; -webkit-font-smoothing: antialiased;
+        }
+
+        /* =========================================
+           iPhone Frame (อ้วนขึ้นและเต็มจอมากขึ้น)
+        ========================================= */
+        .iphone-17-frame {
+            height: 96vh; /* สูงเกือบเต็มจอคอม */
+            max-height: 950px; 
+            aspect-ratio: 9 / 18; /* ปรับสัดส่วนให้อ้วนและกว้างขึ้น */
+            background-color: #1a1a1a; 
+            border-radius: 55px; padding: 12px; 
+            box-shadow: 0 30px 60px rgba(0,0,0,0.4), inset 0 0 0 2px #555; 
+            position: relative; display: flex; flex-direction: column;
+        }
+        
+        /* ให้เต็มจอ 100% ทันทีเมื่อเปิดในมือถือ */
+        @media (max-width: 600px) {
+            .iphone-17-frame { 
+                height: 100vh; width: 100vw; 
+                max-height: none; border-radius: 0; padding: 0; aspect-ratio: auto; box-shadow: none;
+            }
+            .iphone-screen { border-radius: 0 !important; }
+            .dynamic-island { top: 20px; } /* ขยับลงมานิดหน่อยบนมือถือ */
+        }
+
+        .iphone-screen {
+            width: 100%; height: 100%; background-color: #000; 
+            border-radius: 45px; overflow: hidden; position: relative;
+            display: flex; flex-direction: column;
+        }
+
+        /* Home Indicator (ปุ่มกลับหน้าโฮม) */
+        .home-indicator {
+            position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+            width: 130px; height: 5px; background-color: #fff; border-radius: 10px;
+            z-index: 1000; cursor: pointer; mix-blend-mode: difference; opacity: 0.6;
+            transition: opacity 0.2s, transform 0.2s;
+        }
+        .home-indicator:hover { opacity: 1; transform: translateX(-50%) scaleY(1.5); }
+
+        /* Dynamic Island & Status Bar */
+        .dynamic-island {
+            position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+            width: 125px; height: 35px; background-color: #000; border-radius: 20px; z-index: 400; 
+            display: flex; justify-content: space-between; align-items: center; padding: 0 10px; box-shadow: inset 0 0 5px rgba(255,255,255,0.1);
+        }
+        .dynamic-island .camera-lens { width: 14px; height: 14px; background: #0a0a0a; border-radius: 50%; box-shadow: inset 0 0 4px rgba(255,255,255,0.3); }
+        
+        .status-bar {
+            height: 50px; padding: 0 25px; display: flex; justify-content: space-between; align-items: center;
+            font-size: 15px; font-weight: 600; color: #fff; position: absolute; top: 0; left: 0; width: 100%; z-index: 390;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.5); opacity: 0; transition: opacity 0.3s; pointer-events: none;
+        }
+        .status-left { flex: 1; text-align: left; padding-top: 5px; }
+        .status-right { flex: 1; text-align: right; display: flex; gap: 6px; justify-content: flex-end; padding-top: 5px;}
+        .iphone-screen.show-status .status-bar { opacity: 1; }
+
+        /* =========================================
+           Page System & Animations
+        ========================================= */
+        .page-content {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column;
+            opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        .page-content.active { opacity: 1; visibility: visible; pointer-events: auto; z-index: 20; }
+
+        /* --- Page 0: Loading Screen --- */
+        #page-0 { background: #fff5f6; justify-content: center; align-items: center; z-index: 100; }
+        .hk-img { width: 160px; margin-bottom: 10px; background: url('https://media1.tenor.com/m/Zf7Z3a6Q3gUAAAAd/tkthao219-bubududu.gif') center/contain no-repeat; height: 160px; animation: bounce 2s infinite; }
+        .hk-text { font-size: 18px; font-weight: bold; color: #444; margin-bottom: 25px; }
+        .hk-progress-container { width: 200px; height: 10px; background: #fce4ec; border-radius: 5px; overflow: hidden; margin-bottom: 10px; }
+        .hk-progress-fill { width: 0%; height: 100%; background: #ff4081; transition: width 0.1s linear; }
+        .hk-percent { font-size: 14px; font-weight: bold; color: #ff4081; margin-bottom: 20px;}
+        .hk-start-btn {
+            background: #ff4081; color: #fff; padding: 12px 40px; border-radius: 25px;
+            font-size: 16px; font-weight: bold; border: none; cursor: pointer; display: none; box-shadow: 0 5px 15px rgba(255, 64, 129, 0.3);
+            animation: pop-in 0.3s ease-out forwards;
+        }
+
+        /* --- Page 1: Lock Screen --- */
+        #page-1 { background: url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop') center/cover no-repeat; padding-top: 80px; align-items: center;}
+        .lock-screen-overlay { position: absolute; top:0; left:0; width:100%; height:100%; background: linear-gradient(180deg, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0) 40%, rgba(0,0,0,0.6) 100%); z-index: 1; pointer-events: none; }
+        .lock-time-container { z-index: 10; display: flex; flex-direction: column; align-items: center; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,0.3); }
+        .lock-icon { font-size: 20px; margin-bottom: 5px; animation: unlock-shake 2s infinite; }
+        .lock-date { font-size: 20px; font-weight: 500; letter-spacing: 1px; }
+        .lock-time { font-size: 85px; font-weight: 200; line-height: 1; letter-spacing: -2px; margin-top: -5px; }
+
+        .lock-notification-card {
+            background: rgba(255, 255, 255, 0.15); backdrop-filter: blur(25px); width: 90%; border-radius: 20px; padding: 12px 16px; margin-top: 25px;
+            display: flex; gap: 12px; align-items: center; z-index: 10; border: 1px solid rgba(255,255,255,0.2); box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            opacity: 0; transform: translateY(-20px); /* ลบ Animation เดิมออก */
+        }
+        /* จะเพิ่ม class นี้ด้วย JS เมื่อกดปุ่ม Start */
+        .lock-notification-card.animate {
+            animation: slide-down-fade 1s ease forwards 0.3s;
+        }
+
+        .lock-notif-icon { width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; background: url('https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Instagram_icon.png/600px-Instagram_icon.png') center/cover; }
+        .lock-notif-text { color: #fff; display: flex; flex-direction: column; }
+        .lock-notif-app { font-size: 13px; font-weight: 600; opacity: 0.8; margin-bottom: 2px;}
+        .lock-notif-desc { font-size: 14px; font-weight: 500; }
+
+        .fingerprint-wrapper { position: absolute; bottom: 80px; display: flex; flex-direction: column; align-items: center; z-index: 20; }
+        .fingerprint-text { color: rgba(255,255,255,0.8); font-size: 13px; margin-bottom: 10px; font-weight: 500; letter-spacing: 1px;}
+        .fingerprint-btn {
+            width: 70px; height: 70px; border-radius: 50%; background: rgba(255,255,255,0.15); backdrop-filter: blur(5px); border: 2px solid rgba(255,255,255,0.3);
+            display: flex; justify-content: center; align-items: center; cursor: pointer; position: relative; overflow: hidden;
+        }
+        .fingerprint-icon { font-size: 35px; color: #fff; z-index: 2; pointer-events: none; }
+        .fp-fill-circle { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 255, 255, 0.4); border-radius: 50%; transform: scale(0); transform-origin: center; z-index: 1; }
+
+        /* --- Page 2: Home Screen & Widget --- */
+        #page-2 { background: url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop') center/cover no-repeat; padding-top: 80px; }
+        
+        .ios-widget-container {
+            width: 88%; margin: 20px auto 10px; border-radius: 22px; padding: 20px;
+            background: linear-gradient(135deg, rgba(74,144,226,0.8), rgba(80,227,194,0.8));
+            backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.3);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            display: flex; justify-content: space-between; align-items: flex-end;
+            color: #fff; height: 130px; position: relative; overflow: hidden;
+            animation: slide-down-fade 1s ease forwards 0.3s; opacity: 0; transform: translateY(-20px);
+        }
+        .wg-left { display: flex; flex-direction: column; z-index: 2; }
+        .wg-time-large { font-size: 48px; font-weight: 300; letter-spacing: 1px; line-height: 1; text-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+        .wg-date-large { font-size: 15px; font-weight: 500; opacity: 0.9; margin-top: 4px; text-shadow: 0 1px 5px rgba(0,0,0,0.2); }
+        .wg-right { display: flex; flex-direction: column; align-items: flex-end; z-index: 2; }
+        .wg-icon-weather { font-size: 32px; margin-bottom: -5px; filter: drop-shadow(0 2px 5px rgba(0,0,0,0.2)); }
+        .wg-temp { font-size: 26px; font-weight: 500; }
+        .wg-location { font-size: 12px; opacity: 0.8; font-weight: 500; }
+        .wg-bg-circle { position: absolute; width: 150px; height: 150px; background: rgba(255,255,255,0.1); border-radius: 50%; top: -50px; right: -30px; z-index: 1; }
+
+        .dynamic-banner {
+            position: absolute; top: -100px; left: 50%; transform: translateX(-50%); width: 90%;
+            background: rgba(25, 25, 25, 0.85); backdrop-filter: blur(20px); border-radius: 25px;
+            padding: 15px; display: flex; align-items: center; gap: 15px; z-index: 350;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.3), inset 0 0 0 1px rgba(255,255,255,0.1);
+            transition: top 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); cursor: pointer;
+        }
+        .dynamic-banner.show { top: 60px; }
+        .db-icon { width: 45px; height: 45px; border-radius: 12px; background: url('https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Instagram_icon.png/600px-Instagram_icon.png') center/cover; flex-shrink: 0; }
+        .db-text-content { display: flex; flex-direction: column; flex-grow: 1; }
+        .db-title { font-size: 15px; font-weight: 700; color: #fff; display: flex; justify-content: space-between; margin-bottom: 2px;}
+        .db-title span:last-child { font-weight: normal; font-size: 12px; color: #aaa; }
+        .db-desc { font-size: 14px; color: #ddd; }
+
+        .app-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px 15px; padding: 20px; width: 100%; }
+        .app-icon-container { display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; position: relative; }
+        .app-icon { width: 62px; height: 62px; border-radius: 16px; background-size: cover; background-position: center; box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+        .app-name { font-size: 13px; color: #fff; font-weight: 500; text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
+        
+        /* App Icons */
+        .icon-ig { background-image: url('https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Instagram_icon.png/600px-Instagram_icon.png'); }
+        .icon-safari { background-color: #fff; background-image: url('https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Safari_browser_logo.svg/512px-Safari_browser_logo.svg.png'); }
+        .icon-appstore { background-color: #0d83e6; background-image: url('https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/App_Store_%28iOS%29.svg/512px-App_Store_%28iOS%29.svg.png'); }
+        .icon-settings { background-image: url('https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Settings_%28iOS%29.png/512px-Settings_%28iOS%29.png'); }
+        .icon-camera { background: #e4e4e6; display:flex; justify-content:center; align-items:center; font-size: 35px; box-shadow: inset 0 0 5px rgba(0,0,0,0.1); }
+
+        .notification-badge {
+            position: absolute; top: -6px; right: 2px; background-color: #ff3b30; color: #fff; font-size: 14px; font-weight: bold;
+            width: 26px; height: 26px; border-radius: 50%; justify-content: center; align-items: center; border: 2px solid #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+            display: none; animation: pop-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .ios-dock {
+            position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); width: 90%; height: 85px; border-radius: 30px;
+            background: rgba(255, 255, 255, 0.25); backdrop-filter: blur(20px); display: flex; justify-content: space-around; align-items: center; padding: 0 15px;
+        }
+        .dock-icon { width: 58px; height: 58px; border-radius: 14px; background-color: rgba(255,255,255,0.8); }
+
+        /* --- Page 3: IG Inbox --- */
+        #page-3 { background-color: #000; color: #fff; transform: scale(0.8); border-radius: 45px; opacity: 0;}
+        #page-3.app-opened { transform: scale(1); opacity: 1; transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s;}
+
+        .ig-header { padding: 55px 20px 10px; display: flex; justify-content: space-between; align-items: center; }
+        .ig-username { font-size: 22px; font-weight: bold; display: flex; align-items: center; gap: 5px; }
+        .ig-header-icons { font-size: 24px; display: flex; gap: 15px;}
+        .ig-search { margin: 10px 20px; background: #262626; padding: 10px 15px; border-radius: 12px; color: #8e8e8e; font-size: 16px; display: flex; align-items: center; gap: 10px; }
+        .ig-section-title { padding: 10px 20px; font-size: 16px; font-weight: bold; display: flex; justify-content: space-between;}
+        .ig-section-title span:last-child { color: #0095f6; font-size: 14px; font-weight: normal;}
+
+        .ig-chat-list { flex-grow: 1; overflow-y: auto; padding-bottom: 60px; }
+        .chat-row { display: flex; align-items: center; padding: 12px 20px; gap: 15px; cursor: pointer; transition: background 0.2s; }
+        .chat-row:active { background: #1a1a1a; }
+        
+        .chat-avatar-container { position: relative; flex-shrink: 0; }
+        .chat-avatar { width: 56px; height: 56px; border-radius: 50%; background-color: #333; background-size: cover; background-position: center; }
+        .story-ring { border: 2px solid transparent; padding: 2px; border-radius: 50%; background: linear-gradient(white, white) padding-box, linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888) border-box; }
+
+        .chat-info { flex-grow: 1; display: flex; flex-direction: column; gap: 4px; }
+        .chat-name { font-size: 15px; font-weight: normal; color: #fff; }
+        .chat-preview { font-size: 14px; color: #8e8e8e; }
+        .chat-row.unread .chat-name { font-weight: bold; }
+        .chat-row.unread .chat-preview { font-weight: bold; color: #fff; }
+        .unread-dot { width: 10px; height: 10px; background-color: #0095f6; border-radius: 50%; display: none; } 
+
+        .av-anon { background-image: url('https://upload.wikimedia.org/wikipedia/commons/7/7c/Profile_avatar_placeholder_large.png'); } 
+        .av-1 { background-image: url('https://images.unsplash.com/photo-1517841905240-472988babdf9?w=100&h=100&fit=crop'); }
+        .av-2 { background-image: url('https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop'); }
+        .av-3 { background-image: url('https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&h=100&fit=crop'); }
+
+        .ig-bottom-nav { position: absolute; bottom: 0; width: 100%; height: 60px; background: #000; border-top: 1px solid #262626; display: flex; justify-content: space-around; align-items: center; padding-bottom: 20px; z-index: 50;}
+        .nav-icon { font-size: 24px; color: #fff; opacity: 0.6; cursor: pointer;} .nav-icon.active { opacity: 1; }
+
+        /* --- Page 4: Dynamic Chat Window --- */
+        #page-4 { background-color: #000; transform: translateX(100%); transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); z-index: 30; border-radius: 45px; overflow: hidden; }
+        #page-4.chat-opened { transform: translateX(0); }
+
+        .chat-custom-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; background-color: #2b1d1e; flex-direction: column; align-items: center; justify-content: center; display: none; }
+        .bg-big-heart { font-size: 200px; color: #b23a3a; margin-top: -100px; opacity: 0.9; filter: drop-shadow(0 0 20px rgba(0,0,0,0.5)); }
+        .bg-text { color: #d19a9a; font-family: "Marker Felt", "Comic Sans MS", fantasy; font-size: 32px; font-weight: bold; text-align: center; line-height: 1.1; transform: rotate(-5deg); margin-top: -30px; letter-spacing: 2px; }
+
+        .dm-header { padding: 55px 15px 15px; display: flex; align-items: center; gap: 15px; background: transparent; z-index: 10; position: relative;}
+        .back-btn { font-size: 26px; color: #fff; cursor: pointer; }
+        .dm-profile-pic { width: 35px; height: 35px; border-radius: 50%; background-color: #333; background-size: cover;}
+        .dm-name { font-size: 16px; font-weight: bold; color: #fff; display: flex; flex-direction: column; flex-grow:1;}
+        .dm-status { font-size: 12px; color: #aaa; font-weight: normal; }
+        .dm-header-icons { font-size: 22px; color: #fff; display: flex; gap: 20px; }
+
+        .chat-messages { flex-grow: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; z-index: 10; position: relative; padding-bottom: 50px;}
+
+        .msg-wrapper { display: flex; flex-direction: column; margin-bottom: 12px; }
+        .msg-wrapper.them { align-items: flex-start; }
+        .msg-wrapper.us { align-items: flex-end; }
+        .bubble-msg { max-width: 75%; padding: 12px 18px; border-radius: 22px; font-size: 15px; line-height: 1.4; opacity: 0; transform: translateY(20px); animation: bubble-in 0.3s forwards; word-wrap: break-word; }
+        .bubble-msg.them { background-color: #262626; color: #fff; border-bottom-left-radius: 4px; }
+        .bubble-msg.us { background-color: #3797f0; color: #fff; border-bottom-right-radius: 4px; }
+        .chat-time { font-size: 11px; color: #bbb; margin-top: 4px; padding: 0 4px; opacity: 0; animation: fade-in 0.4s forwards 0.2s; }
+
+        /* ปุ่มรับของขวัญในแชท */
+        .gift-btn {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+            border: none; padding: 12px 20px; border-radius: 20px; margin-top: 12px;
+            font-weight: bold; color: #d6336c; cursor: pointer; box-shadow: 0 5px 15px rgba(255,154,158,0.4);
+            transition: transform 0.2s, box-shadow 0.2s; width: 100%; font-size: 15px;
+        }
+        .gift-btn:active { transform: scale(0.95); box-shadow: 0 2px 5px rgba(255,154,158,0.4); }
+
+        .action-bar-overlay { position: absolute; bottom: 90px; width: 100%; display: flex; justify-content: center; gap: 15px; z-index: 50; display: none; }
+        .btn-okay-action { background: #e1306c; color: #fff; padding: 15px 25px; border-radius: 30px; font-size: 16px; font-weight: bold; border: none; box-shadow: 0 5px 15px rgba(225, 48, 108, 0.4); cursor: pointer; transition: transform 0.2s; z-index: 55; }
+        .btn-okay-action:active { transform: scale(0.95); }
+        .btn-reject-action { background: #333; color: #ddd; padding: 15px 25px; border-radius: 30px; font-size: 16px; font-weight: bold; border: 1px solid #555; cursor: pointer; transition: all 0.1s; z-index: 50; position: relative; }
+
+        .dm-input-area { padding: 10px 15px 30px; background: transparent; display: flex; align-items: center; gap: 10px; z-index: 10; position: relative;}
+        .camera-icon { width: 40px; height: 40px; background: #262626; border-radius: 50%; display: flex; justify-content: center; align-items: center; color: #fff; font-size: 20px;}
+        .input-pill { flex-grow: 1; background: #262626; border-radius: 20px; padding: 8px 15px; display: flex; justify-content: space-between; align-items: center; }
+        .input-pill input { background: transparent; border: none; color: #fff; flex-grow: 1; outline: none; font-size: 15px; }
+        .input-pill input::placeholder { color: #8e8e8e; }
+        .input-icons { color: #fff; display: flex; gap: 12px; font-size: 20px; }
+        .send-btn-text { color: #0095f6; font-weight: bold; font-size: 15px; cursor: pointer; display: none; }
+
+        /* --- Page 5: ซีนดอกไม้สุดสวย --- */
+        #page-5 { 
+            background: #0b0b1a; justify-content: center; align-items: center; 
+            z-index: 500; overflow: hidden; display: none; opacity: 0; 
+            transition: opacity 1.5s ease; border-radius: 45px;
+        }
+        #page-5.show-flower { display: flex; opacity: 1; }
+
+        .flower-wrapper { position: relative; width: 100%; height: 50%; display: flex; justify-content: center; align-items: flex-end; margin-bottom: 20px;}
+        
+        /* ก้านดอกไม้ */
+        .flower-stem {
+            width: 4px; height: 0; background: linear-gradient(to top, #0f3e1b, #2ecc71);
+            position: absolute; bottom: 0; border-radius: 4px;
+            box-shadow: 0 0 10px #2ecc71;
+            animation: grow-stem 2.5s ease-in-out forwards 0.5s;
+        }
+        
+        .flower-head {
+            position: absolute; bottom: 180px; width: 0; height: 0; 
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        /* กลีบดอกไม้เรืองแสง */
+        .petal {
+            position: absolute; width: 70px; height: 110px;
+            background: linear-gradient(to bottom, #ff9a9e 0%, #fecfef 100%);
+            border-radius: 50% 50% 10% 10%; transform-origin: bottom center;
+            opacity: 0; box-shadow: 0 0 25px rgba(255, 154, 158, 0.7);
+            mix-blend-mode: screen;
+        }
+        .petal-1 { --deg: 0deg; animation: bloom 2s ease forwards 2.5s; }
+        .petal-2 { --deg: 35deg; animation: bloom 2s ease forwards 2.8s; }
+        .petal-3 { --deg: -35deg; animation: bloom 2s ease forwards 2.8s; }
+        .petal-4 { --deg: 70deg; animation: bloom 2s ease forwards 3.1s; }
+        .petal-5 { --deg: -70deg; animation: bloom 2s ease forwards 3.1s; }
+        .petal-6 { --deg: 105deg; animation: bloom 2s ease forwards 3.4s; height: 90px; width: 60px; background: linear-gradient(to bottom, #ffdde1, #ee9ca7); }
+        .petal-7 { --deg: -105deg; animation: bloom 2s ease forwards 3.4s; height: 90px; width: 60px; background: linear-gradient(to bottom, #ffdde1, #ee9ca7); }
+        
+        /* เกสรเรืองแสง */
+        .flower-core {
+            position: absolute; width: 35px; height: 35px; background: #fff; border-radius: 50%;
+            box-shadow: 0 0 40px #fff, 0 0 80px #fecfef;
+            opacity: 0; animation: fade-in 2s ease forwards 4s;
+        }
+
+        /* หิ่งห้อยเวทมนตร์ */
+        .particles { position: absolute; width: 100%; height: 100%; top: 0; left: 0; pointer-events: none; }
+        .particle {
+            position: absolute; bottom: -10px; left: var(--x); width: 6px; height: 6px;
+            background: #fff; border-radius: 50%; box-shadow: 0 0 10px #fff, 0 0 20px #ff9a9e;
+            opacity: 0; animation: float-up 6s ease-in infinite var(--delay);
+        }
+
+        .flower-text {
+            color: #fff; text-align: center; font-size: 16px; line-height: 1.8;
+            padding: 0 25px; text-shadow: 0 0 15px rgba(255,255,255,0.6);
+            opacity: 0; transform: translateY(30px);
+            animation: slide-up-fade 2s ease forwards 4.5s; font-weight: 300;
+        }
+        .flower-text strong { color: #ff9a9e; font-size: 24px; display: block; margin-bottom: 15px; font-weight: bold;}
+
+        @keyframes grow-stem { 0% { height: 0; } 100% { height: 180px; } }
+        @keyframes bloom {
+            0% { transform: rotate(var(--deg)) scale(0); opacity: 0; }
+            100% { transform: rotate(var(--deg)) scale(1); opacity: 0.85; }
+        }
+        @keyframes slide-up-fade { 0% { opacity: 0; transform: translateY(30px); } 100% { opacity: 1; transform: translateY(0); } }
+        @keyframes float-up {
+            0% { transform: translateY(0) scale(1); opacity: 0; }
+            20% { opacity: 1; }
+            100% { transform: translateY(-500px) scale(0.3); opacity: 0; }
+        }
+
+        /* Animations อื่นๆ */
+        @keyframes unlock-shake { 0%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(-10deg); } 20%, 40% { transform: rotate(10deg); } 50% { transform: rotate(0); } }
+        @keyframes pop-in { 0% { opacity: 0; transform: scale(0.5); } 100% { opacity: 1; transform: scale(1); } }
+        @keyframes bubble-in { 0% { opacity: 0; transform: translateY(20px); } 100% { opacity: 1; transform: translateY(0); } }
+        @keyframes fade-in { 0% { opacity: 0; } 100% { opacity: 1; } }
+        @keyframes slide-down-fade { 0% { opacity: 0; transform: translateY(-20px); } 100% { opacity: 1; transform: translateY(0); } }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+    </style>
+</head>
+<body>
+
+    <div class="iphone-17-frame">
+        <div class="iphone-screen" id="main-screen">
+            
+            <div class="dynamic-island">
+                <div class="sensor"></div>
+                <div class="camera-lens"></div>
+            </div>
+
+            <div class="dynamic-banner" id="dynamic-banner" onclick="openAppFromBanner()">
+                <div class="db-icon"></div>
+                <div class="db-text-content">
+                    <div class="db-title">💫🎬 <span id="banner-time">ตอนนี้</span></div>
+                    <div class="db-desc">ส่งข้อความถึงคุณ</div>
+                </div>
+            </div>
+
+            <div class="status-bar" id="status-bar">
+                <div class="status-left" id="time-display-small"></div>
+                <div class="status-right">
+                    <span style="font-size: 12px;">📶</span>
+                    <span style="font-size: 12px;">5G</span>
+                    <span style="font-size: 16px; margin-top:-2px;">🔋</span>
+                </div>
+            </div>
+
+            <div class="page-content active" id="page-0">
+                <div class="hk-img"></div>
+                <div class="hk-text">ห้ามปิดหน้านี้นะ... 🥺</div>
+                
+                <div class="hk-progress-container">
+                    <div class="hk-progress-fill" id="hk-progress"></div>
+                </div>
+                <div class="hk-percent" id="hk-percent">0%</div>
+                
+                <button class="hk-start-btn" id="hk-start-btn" onclick="startExperience()">กด Start ✨</button>
+            </div>
+
+            <div class="page-content" id="page-1">
+                <div class="lock-screen-overlay"></div>
+                <div class="lock-time-container">
+                    <div class="lock-icon" id="lock-icon">🔒</div>
+                    <div class="lock-date" id="lock-date"></div>
+                    <div class="lock-time" id="lock-time"></div>
+                </div>
+                <div class="lock-notification-card">
+                    <div class="lock-notif-icon"></div>
+                    <div class="lock-notif-text">
+                        <div class="lock-notif-app">INSTAGRAM</div>
+                        <div class="lock-notif-desc">คุณมี 1 การแจ้งเตือนใหม่ที่ยังไม่ได้อ่าน</div>
+                    </div>
+                </div>
+                <div class="fingerprint-wrapper">
+                    <div class="fingerprint-text">แตะค้างไว้เพื่อปลดล็อค 👆🏻</div>
+                    <div class="fingerprint-btn" id="fp-btn">
+                        <div class="fp-fill-circle" id="fp-fill"></div>
+                        <div class="fingerprint-icon">◎</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="page-content" id="page-2">
+                <div class="ios-widget-container">
+                    <div class="wg-bg-circle"></div>
+                    <div class="wg-left">
+                        <div class="wg-time-large" id="widget-time">--:--</div>
+                        <div class="wg-date-large" id="widget-date">กำลังโหลด...</div>
+                    </div>
+                    <div class="wg-right">
+                        <div class="wg-icon-weather">🌤️</div>
+                        <div class="wg-temp">34°</div>
+                        <div class="wg-location">Bangkok</div>
+                    </div>
+                </div>
+
+                <div class="app-grid">
+                    <div class="app-icon-container" id="ig-app" onclick="openApp(event)">
+                        <div class="app-icon icon-ig"></div>
+                        <div class="notification-badge" id="ig-badge">1</div>
+                        <span class="app-name">Instagram</span>
+                    </div>
+                    <div class="app-icon-container" style="opacity: 0.9;">
+                        <div class="app-icon icon-settings"></div>
+                        <span class="app-name">Settings</span>
+                    </div>
+                    <div class="app-icon-container" style="opacity: 0.9;">
+                        <div class="app-icon icon-safari"></div>
+                        <span class="app-name">Safari</span>
+                    </div>
+                    <div class="app-icon-container" style="opacity: 0.9;">
+                        <div class="app-icon icon-appstore"></div>
+                        <span class="app-name">App Store</span>
+                    </div>
+                    <div class="app-icon-container" style="opacity: 0.9;">
+                        <div class="app-icon icon-camera">📷</div>
+                        <span class="app-name">Camera</span>
+                    </div>
+                    <div class="app-icon-container" style="opacity: 0.9;">
+                        <div class="app-icon" style="background: linear-gradient(180deg, #5fc9f8, #147efb); display:flex; justify-content:center; align-items:center; color:white; font-size: 30px;">🌤️</div>
+                        <span class="app-name">Weather</span>
+                    </div>
+                </div>
+                
+                <div class="ios-dock">
+                    <div class="dock-icon" style="background: url('https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/Phone_iOS.svg/512px-Phone_iOS.svg.png') center/cover;"></div>
+                    <div class="dock-icon" style="background: url('https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/IMessage_logo.svg/512px-IMessage_logo.svg.png') center/cover;"></div>
+                    <div class="dock-icon" style="background: url('https://upload.wikimedia.org/wikipedia/commons/thumb/0/01/Mail_%28iOS%29.svg/512px-Mail_%28iOS%29.svg.png') center/cover;"></div>
+                    <div class="dock-icon" style="background: url('https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Apple_Music_icon.svg/512px-Apple_Music_icon.svg.png') center/cover;"></div>
+                </div>
+            </div>
+
+            <div class="page-content" id="page-3">
+                <div class="ig-header">
+                    <div class="ig-username">Vaenniii_ <span>˅</span></div>
+                    <div class="ig-header-icons"><span>📷</span><span>📝</span></div>
+                </div>
+                <div class="ig-search"><span>🔍</span> ค้นหาหรือถาม Meta AI</div>
+                <div class="ig-section-title"><span>ข้อความ</span><span>คำขอ</span></div>
+
+                <div class="ig-chat-list">
+                    <div class="chat-row" id="film-chat-row" onclick="openChat('film', '💫🎬', 'av-anon', 'Sxxfilsm')">
+                        <div class="chat-avatar-container">
+                            <div class="chat-avatar av-anon"></div>
+                        </div>
+                        <div class="chat-info">
+                            <div class="chat-name">💫🎬</div>
+                            <div class="chat-preview">ส่งข้อความถึงคุณ · <span class="time-realtime" data-time=""></span></div>
+                        </div>
+                        <div class="unread-dot" id="film-unread-dot"></div>
+                    </div>
+                    
+                    <div class="chat-row" onclick="openChat('f1', 'สมหญิง รักเรียน', 'av-1', 'Instagram')">
+                        <div class="chat-avatar-container story-ring"><div class="chat-avatar av-1"></div></div>
+                        <div class="chat-info"><div class="chat-name">สมหญิง รักเรียน</div><div class="chat-preview">อืมมม · <span class="time-realtime" data-time=""></span></div></div>
+                    </div>
+                    <div class="chat-row" onclick="openChat('f2', 'น้องแนน แขนอ่อน', 'av-2', 'Instagram')">
+                        <div class="chat-avatar-container"><div class="chat-avatar av-2"></div></div>
+                        <div class="chat-info"><div class="chat-name">น้องแนน แขนอ่อน</div><div class="chat-preview">ว่าไงมึง · <span class="time-realtime" data-time=""></span></div></div>
+                    </div>
+                    <div class="chat-row" onclick="openChat('f3', 'สายป่าน คนเดิม', 'av-3', 'Instagram')">
+                        <div class="chat-avatar-container story-ring"><div class="chat-avatar av-3"></div></div>
+                        <div class="chat-info"><div class="chat-name">สายป่าน คนเดิม</div><div class="chat-preview">กินข้าวยังอ่ะ · <span class="time-realtime" data-time=""></span></div></div>
+                    </div>
+                </div>
+
+                <div class="ig-bottom-nav">
+                    <div class="nav-icon" onclick="goToHome()">🏠</div><div class="nav-icon">🔍</div><div class="nav-icon">➕</div><div class="nav-icon">▶️</div><div class="nav-icon active">👤</div>
+                </div>
+            </div>
+
+            <div class="page-content" id="page-4">
+                <div class="chat-custom-bg" id="chat-custom-bg">
+                    <div class="bg-big-heart">♥</div>
+                    <div class="bg-text">I<br>SAID<br>I<br>LOVE<br>YOU<br>FIRST</div>
+                </div>
+
+                <div class="dm-header">
+                    <div class="back-btn" onclick="closeChat()">‹</div>
+                    <div class="dm-profile-pic" id="dm-header-pic"></div>
+                    <div class="dm-name" id="dm-header-name"></div>
+                    <div class="dm-header-icons"><span>📞</span><span>📹</span></div>
+                </div>
+
+                <div class="chat-messages" id="chat-messages"></div>
+                
+                <div class="action-bar-overlay" id="action-bar">
+                    <button class="btn-reject-action" id="btn-reject" onmouseover="escapeReject()" onclick="escapeReject()">ไม่เอา!</button>
+                    <button class="btn-okay-action" onclick="sendOkayMessage()">โอเคก็ได้😤</button>
+                </div>
+
+                <div class="dm-input-area">
+                    <div class="camera-icon">📷</div>
+                    <div class="input-pill">
+                        <input type="text" id="chat-input-field" placeholder="ส่งข้อความ..." autocomplete="off">
+                        <div class="input-icons" id="input-icons"><span>🎤</span><span>🖼️</span><span>➕</span></div>
+                        <div class="send-btn-text" id="send-btn-text" onclick="handleSendText()">ส่ง</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="page-content" id="page-5">
+                <div class="particles">
+                    <div class="particle" style="--x: 20%; --delay: 0s;"></div>
+                    <div class="particle" style="--x: 80%; --delay: 1.5s;"></div>
+                    <div class="particle" style="--x: 40%; --delay: 3s;"></div>
+                    <div class="particle" style="--x: 60%; --delay: 1s;"></div>
+                    <div class="particle" style="--x: 30%; --delay: 2.5s;"></div>
+                    <div class="particle" style="--x: 70%; --delay: 0.5s;"></div>
+                </div>
+                <div style="display:flex; flex-direction: column; width:100%; height:100%; align-items:center; justify-content:center;">
+                    <div class="flower-wrapper">
+                        <div class="flower-stem"></div>
+                        <div class="flower-head">
+                            <div class="petal petal-1"></div>
+                            <div class="petal petal-2"></div>
+                            <div class="petal petal-3"></div>
+                            <div class="petal petal-4"></div>
+                            <div class="petal petal-5"></div>
+                            <div class="petal petal-6"></div>
+                            <div class="petal petal-7"></div>
+                            <div class="flower-core"></div>
+                        </div>
+                    </div>
+                    <div class="flower-text">
+                        <strong>แหวนคนเก่งของฟิล์ม 💖</strong>
+                        รู้มั้ยเรื่องเรียนที่แหวนกำลังพยายามอยู่อ่ะ<br>
+                        แหวนทำได้ดีมากๆ แล้วนะ เก่งที่สุดเลย!<br><br>
+                        ตั้งใจเรียนนะ สู้ๆ คนเก่ง<br>
+                        ฟิล์มจะคอยซัพพอร์ตอยู่ตรงนี้เสมอฮับ ✨
+                    </div>
+                </div>
+            </div>
+
+            <div class="home-indicator" onclick="goToHome()"></div>
+
+        </div> 
+    </div> 
+
+    <script>
+        // =========================================
+        // เวลาเรียลไทม์ & ซิงค์เวลาแชท + วิดเจ็ต
+        // =========================================
+        function updateTime() {
+            const now = new Date();
+            const optionsTime = { hour: '2-digit', minute: '2-digit', hour12: false };
+            const timeStr = now.toLocaleTimeString('th-TH', optionsTime);
+            
+            const optionsDateLock = { weekday: 'short', day: 'numeric', month: 'short' };
+            const dateStrLock = now.toLocaleDateString('th-TH', optionsDateLock);
+            
+            const optionsDateFull = { day: 'numeric', month: 'long', year: 'numeric' };
+            const dateStrFull = now.toLocaleDateString('th-TH', optionsDateFull);
+
+            document.getElementById('lock-time').innerText = timeStr;
+            document.getElementById('lock-date').innerText = `วัน${dateStrLock}`;
+            document.getElementById('time-display-small').innerText = timeStr;
+            
+            document.getElementById('widget-time').innerText = timeStr;
+            document.getElementById('widget-date').innerText = dateStrFull;
+
+            return timeStr; 
+        }
+
+        const startTimestamp = Date.now();
+        const chatTimes = document.querySelectorAll('.time-realtime');
+        chatTimes[0].setAttribute('data-time', startTimestamp); 
+        chatTimes[1].setAttribute('data-time', startTimestamp - 6 * 60000); 
+        chatTimes[2].setAttribute('data-time', startTimestamp - 13 * 60000); 
+        chatTimes[3].setAttribute('data-time', startTimestamp - 65 * 60000); 
+
+        function syncChatTimes() {
+            const now = Date.now();
+            document.querySelectorAll('.time-realtime').forEach(el => {
+                const sentTime = parseInt(el.getAttribute('data-time'));
+                if(!sentTime) return;
+                const diffMins = Math.floor((now - sentTime) / 60000);
+                
+                if (diffMins < 1) el.innerText = 'เมื่อสักครู่';
+                else if (diffMins < 60) el.innerText = `${diffMins} นาทีที่แล้ว`;
+                else el.innerText = `${Math.floor(diffMins/60)} ชม. ที่แล้ว`;
+            });
+        }
+        
+        updateTime(); syncChatTimes();
+        setInterval(() => { updateTime(); syncChatTimes(); }, 10000); 
+
+        // =========================================
+        // หน้าโหลดหลอกๆ -> ล็อกสกรีน
+        // =========================================
+        let progress = 0;
+        let progInt = setInterval(() => {
+            progress += Math.floor(Math.random() * 10) + 5; 
+            if(progress >= 100) {
+                progress = 100;
+                clearInterval(progInt);
+                document.getElementById('hk-start-btn').style.display = 'block';
+                document.getElementById('hk-percent').style.display = 'none';
+            }
+            document.getElementById('hk-progress').style.width = progress + '%';
+            document.getElementById('hk-percent').innerText = progress + '%';
+        }, 100);
+
+        function startExperience() {
+            document.getElementById('page-0').classList.remove('active');
+            setTimeout(() => {
+                document.getElementById('page-1').classList.add('active');
+                document.getElementById('main-screen').classList.add('show-status');
+                
+                // แจ้งเตือนค่อยทำงานเมื่อกดหน้า Start มาแล้ว
+                document.querySelector('.lock-notification-card').classList.add('animate');
+            }, 200);
+        }
+
+        // =========================================
+        // ปลดล็อค & แบนเนอร์แจ้งเตือน
+        // =========================================
+        const fpBtn = document.getElementById('fp-btn');
+        const fpFill = document.getElementById('fp-fill');
+        let pressTimer;
+
+        fpBtn.addEventListener('mousedown', startPress);
+        fpBtn.addEventListener('touchstart', startPress, {passive: false});
+        fpBtn.addEventListener('mouseup', cancelPress);
+        fpBtn.addEventListener('mouseleave', cancelPress);
+        fpBtn.addEventListener('touchend', cancelPress);
+
+        function startPress(e) {
+            if(e.type === 'touchstart') e.preventDefault(); 
+            fpFill.style.transition = `transform 1500ms linear`;
+            fpFill.style.transform = 'scale(1.2)';
+            pressTimer = setTimeout(unlockPhone, 1200);
+        }
+
+        function cancelPress(e) {
+            clearTimeout(pressTimer);
+            fpFill.style.transition = `transform 0.3s ease-out`;
+            fpFill.style.transform = 'scale(0)';
+        }
+
+        function unlockPhone() {
+            document.getElementById('lock-icon').innerText = '🔓';
+            setTimeout(() => {
+                document.getElementById('page-1').classList.remove('active');
+                setTimeout(() => { 
+                    document.getElementById('page-2').classList.add('active'); 
+                    setTimeout(triggerNotification, 800); 
+                }, 300);
+            }, 400);
+        }
+
+        function triggerNotification() {
+            const banner = document.getElementById('dynamic-banner');
+            banner.classList.add('show');
+            setTimeout(() => {
+                document.getElementById('ig-badge').style.display = 'flex';
+                document.getElementById('film-chat-row').classList.add('unread');
+                document.getElementById('film-unread-dot').style.display = 'block';
+                setTimeout(() => { banner.classList.remove('show'); }, 4000);
+            }, 600);
+        }
+
+        function openAppFromBanner() {
+            document.getElementById('dynamic-banner').classList.remove('show');
+            openApp({ currentTarget: document.getElementById('ig-app') });
+        }
+
+        // =========================================
+        // ระบบแอป ออกแอป และแชท
+        // =========================================
+        function openApp(event) {
+            document.getElementById('ig-badge').style.display = 'none';
+            const appPage = document.getElementById('page-3');
+            appPage.style.display = 'flex';
+            void appPage.offsetWidth;
+            appPage.classList.add('active', 'app-opened');
+        }
+
+        function goToHome() {
+            if (document.getElementById('page-4').classList.contains('chat-opened')) {
+                closeChat();
+            }
+            if (document.getElementById('page-5').classList.contains('active')) {
+                document.getElementById('page-5').classList.remove('active', 'show-flower');
+            }
+            const appPage = document.getElementById('page-3');
+            if (appPage.classList.contains('app-opened')) {
+                appPage.classList.remove('app-opened');
+                setTimeout(() => { appPage.classList.remove('active'); }, 300);
+            }
+        }
+
+        let currentChatId = '';
+        let hasFilmSequenceFinished = false;
+        const chatMemories = { 'film': '', 'f1': '', 'f2': '', 'f3': '' };
+
+        const filmSequence = [
+            { type: 'them', text: 'แหวนค้าบบบ', delay: 800 },
+            { type: 'them', text: 'ฟิล์มอยากบอกว่า ขอโทษ', delay: 1800 },
+            { type: 'them', text: 'ขอโทษที่วันนั้นงี่เง่าเอง', delay: 2800 },
+            { type: 'them', text: 'จะไม่ทำอีกแล้วคั้บ โอเคมั้ยคะ?', delay: 3800 }
+        ];
+
+        function openChat(chatId, chatName, avatarClass, statusText) {
+            if(currentChatId) chatMemories[currentChatId] = document.getElementById('chat-messages').innerHTML;
+            currentChatId = chatId;
+            document.getElementById('action-bar').style.display = 'none';
+            document.getElementById('chat-messages').innerHTML = chatMemories[chatId];
+            document.getElementById('dm-header-name').innerHTML = `${chatName} <span class="dm-status">${statusText}</span>`;
+            document.getElementById('dm-header-pic').className = `dm-profile-pic ${avatarClass}`;
+
+            if (chatId === 'film') {
+                document.getElementById('chat-custom-bg').style.display = 'flex'; 
+                document.getElementById('film-chat-row').classList.remove('unread');
+                document.getElementById('film-unread-dot').style.display = 'none';
+                
+                if(!hasFilmSequenceFinished && chatMemories['film'] === '') {
+                    setTimeout(runFilmSequence, 600);
+                } else if (hasFilmSequenceFinished && !chatMemories['film'].includes("กดรับของขวัญ")) {
+                    document.getElementById('action-bar').style.display = 'flex';
+                }
+            } else {
+                document.getElementById('chat-custom-bg').style.display = 'none'; 
+            }
+
+            const chatPage = document.getElementById('page-4');
+            chatPage.classList.add('active', 'chat-opened');
+            document.getElementById('page-3').style.transform = 'scale(0.95) translateX(-20px)';
+            
+            setTimeout(() => { const box = document.getElementById('chat-messages'); box.scrollTop = box.scrollHeight; }, 50);
+        }
+
+        function closeChat() {
+            if(currentChatId) chatMemories[currentChatId] = document.getElementById('chat-messages').innerHTML;
+            const chatPage = document.getElementById('page-4');
+            chatPage.classList.remove('chat-opened');
+            document.getElementById('page-3').style.transform = 'scale(1) translateX(0)';
+            setTimeout(() => { chatPage.classList.remove('active'); }, 400);
+        }
+
+        function addMessage(type, text) {
+            const timeNow = updateTime(); 
+            const msgWrapper = document.createElement('div');
+            msgWrapper.className = `msg-wrapper ${type}`;
+
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `bubble-msg ${type}`;
+            msgDiv.innerHTML = text; // เปลี่ยนเป็น innerHTML เพื่อรองรับปุ่มของขวัญ
+
+            const timeDiv = document.createElement('div');
+            timeDiv.className = 'chat-time';
+            timeDiv.innerText = timeNow;
+
+            msgWrapper.appendChild(msgDiv);
+            msgWrapper.appendChild(timeDiv);
+            document.getElementById('chat-messages').appendChild(msgWrapper);
+            
+            if(currentChatId === 'film') {
+                document.querySelectorAll('.time-realtime')[0].setAttribute('data-time', Date.now());
+                syncChatTimes();
+            }
+
+            setTimeout(() => { const box = document.getElementById('chat-messages'); box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' }); }, 50); 
+        }
+
+        let seqIndex = 0;
+        function runFilmSequence() {
+            if (seqIndex < filmSequence.length) {
+                const currentMsg = filmSequence[seqIndex];
+                setTimeout(() => {
+                    if(currentChatId === 'film') addMessage(currentMsg.type, currentMsg.text);
+                    else chatMemories['film'] += `<div class="msg-wrapper them"><div class="bubble-msg them">${currentMsg.text}</div><div class="chat-time">${updateTime()}</div></div>`;
+                    
+                    seqIndex++;
+                    runFilmSequence(); 
+                }, currentMsg.delay - (seqIndex === 0 ? 0 : filmSequence[seqIndex - 1].delay));
+            } else {
+                hasFilmSequenceFinished = true;
+                if(currentChatId === 'film') setTimeout(() => { document.getElementById('action-bar').style.display = 'flex'; }, 800);
+            }
+        }
+
+        // =========================================
+        // แชทแบบพิมพ์เอง & กดยอมรับ/หนี
+        // =========================================
+        const chatInput = document.getElementById('chat-input-field');
+        const sendBtn = document.getElementById('send-btn-text');
+        const inputIcons = document.getElementById('input-icons');
+
+        chatInput.addEventListener('input', function() {
+            if(this.value.trim().length > 0) { sendBtn.style.display = 'block'; inputIcons.style.display = 'none'; }
+            else { sendBtn.style.display = 'none'; inputIcons.style.display = 'flex'; }
+        });
+
+        chatInput.addEventListener('keypress', function(e) { if (e.key === 'Enter') handleSendText(); });
+
+        function handleSendText() {
+            const text = chatInput.value.trim();
+            if(!text) return;
+            addMessage('us', text); 
+            chatInput.value = ''; sendBtn.style.display = 'none'; inputIcons.style.display = 'flex';
+
+            setTimeout(() => {
+                if(currentChatId !== 'film') {
+                    addMessage('them', ["อืมมม", "ว่าไงมึง", "กินข้าวยังอ่ะ", "555555"][Math.floor(Math.random() * 4)]);
+                }
+            }, 1000 + Math.random() * 1000); 
+        }
+
+        let rejectMoveCount = 0;
+        function escapeReject() {
+            const btnReject = document.getElementById('btn-reject');
+            const container = document.getElementById('page-4');
+            const randomX = (Math.random() - 0.5) * (container.clientWidth - 150);
+            const randomY = (Math.random() - 0.5) * 200 - 80; 
+
+            btnReject.style.position = 'absolute';
+            btnReject.style.transform = `translate(${randomX}px, ${randomY}px)`;
+            
+            rejectMoveCount++;
+            if (rejectMoveCount > 5) { 
+               btnReject.innerText = "ยอมให้หน่อย🥲";
+               btnReject.style.background = "#555";
+               btnReject.onmouseover = null;
+            }
+        }
+
+        // กดโอเคปุ๊บ ขอบคุณ -> ส่งของขวัญ
+        function sendOkayMessage() {
+            addMessage('us', "โอเคก็ได้😤"); 
+            const actionBar = document.getElementById('action-bar');
+            actionBar.style.transition = "all 0.4s ease";
+            actionBar.style.opacity = "0";
+            actionBar.style.transform = "translateY(30px)";
+            
+            setTimeout(() => { addMessage('them', 'ขอบคุณที่ให้โอกาสคั้บ 🥰'); }, 800);
+            setTimeout(() => { 
+                const giftHTML = `ฟิล์มมีของขวัญมาให้แหวนด้วยน้าา 🎁<br><button class="gift-btn" onclick="showFlower()">กดรับของขวัญเลยยย ✨</button>`;
+                addMessage('them', giftHTML); 
+            }, 2500); // ดีเลย์ส่งปุ่มของขวัญ
+
+            setTimeout(() => { actionBar.style.display = 'none'; }, 400);
+        }
+
+        // =========================================
+        // โชว์ดอกไม้สุดสวย
+        // =========================================
+        function showFlower() {
+            // ซ่อนหน้าแชท
+            const chatPage = document.getElementById('page-4');
+            chatPage.style.transform = 'scale(1.2)';
+            chatPage.style.opacity = '0';
+            
+            // เปิดหน้าดอกไม้
+            setTimeout(() => {
+                document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
+                const page5 = document.getElementById('page-5');
+                page5.classList.add('active');
+                page5.classList.add('show-flower');
+                
+                // รีเซ็ตหน้าแชทเผื่อกดกลับหน้าโฮม
+                chatPage.style.transform = '';
+                chatPage.style.opacity = '';
+                chatPage.classList.remove('chat-opened');
+            }, 400);
+        }
+    </script>
+</body>
+</html>
